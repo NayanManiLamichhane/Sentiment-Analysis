@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>Sentiment Studio — Emotion Analysis</title>
+  <style>
+    :root {
+      --paper: #f5f4ef;
+      --ink: #20231f;
+      --muted: #777b72;
+      --line: #dedfd7;
+      --green: #315d4b;
+      --green-dark: #244638;
+      --mint: #e2ebe3;
+      --card: #fffefa;
+      --soft: #eeeee7;
+      --shadow: 0 18px 50px rgba(38, 48, 39, .07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    body:before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .19;
+      background-image: radial-gradient(#8c9286 .55px, transparent .55px);
+      background-size: 7px 7px; z-index: -1;
+    }
+    .shell { width: min(1120px, calc(100% - 44px)); margin: 0 auto; }
+    header {
+      height: 78px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 750; letter-spacing: -.04em; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px;
+      color: white; background: var(--green); font-family: Georgia, serif; font-size: 20px;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; margin-top: 2px; }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #b2a36c; box-shadow: 0 0 0 3px #e9e5d7; }
+    .dot.online { background: #4c8a68; box-shadow: 0 0 0 3px #e0ebe2; }
+    .intro { padding: 58px 0 34px; max-width: 690px; animation: rise .7s ease both; }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 6vw, 68px); line-height: .99; letter-spacing: -.055em; font-weight: 500; margin: 15px 0 16px; }
+    h1 em { color: var(--green); font-weight: 400; }
+    .intro p { color: var(--muted); font-size: 15px; line-height: 1.7; max-width: 530px; margin: 0; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(340px, .96fr); gap: 22px; align-items: start; padding-bottom: 64px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .compose { padding: 26px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 19px; }
+    .panel-head h2 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+    .step { color: #8a8e84; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    textarea {
+      display: block; width: 100%; min-height: 190px; resize: vertical; padding: 17px;
+      border: 1px solid #d9ddd4; border-radius: 12px; background: #fbfbf7; color: var(--ink);
+      font: inherit; font-size: 15px; line-height: 1.65; outline: none; transition: border .2s, box-shadow .2s, background .2s;
+    }
+    textarea:focus { border-color: #779681; background: white; box-shadow: 0 0 0 4px rgba(76, 125, 91, .1); }
+    textarea::placeholder { color: #a3a69d; }
+    .input-meta { display: flex; justify-content: space-between; color: #92968d; font-size: 11px; margin-top: 9px; }
+    .examples { margin-top: 23px; }
+    .examples-title { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--line); border-radius: 999px; background: transparent; padding: 8px 11px;
+      color: #5e655d; font: inherit; font-size: 11px; cursor: pointer; transition: .2s;
+    }
+    .chip:hover { border-color: #91a895; color: var(--green); background: #f1f5f0; transform: translateY(-1px); }
+    .actions { display: flex; gap: 10px; margin-top: 25px; }
+    button { font: inherit; }
+    .analyze {
+      flex: 1; border: 0; border-radius: 10px; padding: 14px 18px; background: var(--green);
+      color: white; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s;
+      display: flex; justify-content: center; align-items: center; gap: 10px;
+    }
+    .analyze:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .analyze:disabled { opacity: .65; cursor: wait; transform: none; }
+    .clear { border: 1px solid var(--line); border-radius: 10px; padding: 0 17px; background: transparent; color: #666d64; font-size: 12px; cursor: pointer; }
+    .clear:hover { background: var(--soft); }
+    .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; }
+    .results { padding: 26px; min-height: 430px; position: relative; overflow: hidden; }
+    .result-placeholder { min-height: 365px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; color: var(--muted); }
+    .placeholder-art { width: 92px; height: 92px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; margin-bottom: 22px; background: #f8f8f2; position: relative; }
+    .placeholder-art:before, .placeholder-art:after { content: ""; position: absolute; border: 1px solid #dfe5db; border-radius: 50%; inset: 9px; }
+    .placeholder-art:after { inset: -8px; border-style: dashed; opacity: .7; }
+    .placeholder-art span { font-family: Georgia, serif; color: var(--green); font-size: 35px; }
+    .result-placeholder h3 { color: var(--ink); font: 500 24px Georgia, serif; margin: 0 0 8px; }
+    .result-placeholder p { font-size: 12px; line-height: 1.7; max-width: 245px; margin: 0; }
+    .result-content { display: none; animation: rise .45s ease both; }
+    .result-content.visible { display: block; }
+    .result-kicker { color: var(--muted); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 750; }
+    .emotion-row { display: flex; align-items: center; gap: 16px; margin: 20px 0 17px; }
+    .emotion-symbol { width: 62px; height: 62px; display: grid; place-items: center; background: var(--mint); border-radius: 17px; font-size: 30px; }
+    .emotion-name { font: 500 34px Georgia, serif; letter-spacing: -.04em; text-transform: capitalize; }
+    .confidence { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .confidence strong { color: var(--green); font-weight: 750; }
+    .quote { border-left: 2px solid #a7b9a8; padding: 2px 0 2px 13px; color: #74796f; font-size: 12px; line-height: 1.6; margin: 19px 0 25px; overflow-wrap: anywhere; }
+    .divider { border: 0; border-top: 1px solid var(--line); margin: 23px 0; }
+    .prob-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .prob-title h3 { margin: 0; font-size: 12px; }
+    .prob-title span { color: #92968d; font-size: 10px; }
+    .prob-row { display: grid; grid-template-columns: 82px 1fr 43px; align-items: center; gap: 10px; margin: 13px 0; }
+    .prob-label { font-size: 11px; color: #666d64; text-transform: capitalize; }
+    .track { height: 6px; background: #edeee8; border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; width: 0; background: #779681; border-radius: inherit; transition: width .75s cubic-bezier(.2,.7,.2,1); }
+    .prob-row.top .fill { background: var(--green); }
+    .prob-value { text-align: right; font-size: 10px; color: #777d73; font-variant-numeric: tabular-nums; }
+    .error { display: none; margin-top: 14px; color: #9a453e; font-size: 12px; line-height: 1.5; background: #fbefec; border: 1px solid #f0d6d0; border-radius: 9px; padding: 11px 13px; }
+    .error.show { display: block; }
+    footer { border-top: 1px solid var(--line); padding: 19px 0 28px; color: #8a8e84; font-size: 10px; display: flex; justify-content: space-between; gap: 16px; }
+    footer span:last-child { letter-spacing: .08em; text-transform: uppercase; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 780px) {
+      .intro { padding-top: 42px; }
+      .layout { grid-template-columns: 1fr; }
+      .results { min-height: 360px; }
+      .result-placeholder { min-height: 300px; }
+    }
+    @media (max-width: 480px) {
+      .shell { width: min(100% - 28px, 1120px); }
+      header { height: 68px; }
+      .status { font-size: 10px; }
+      .compose, .results { padding: 19px; }
+      .intro { padding: 38px 0 27px; }
+      .actions { flex-direction: column; }
+      .clear { padding: 12px; }
+      footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>Sentiment Studio<small>Text emotion analysis</small></div>
+      </div>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Checking service</span></div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow">Language, with a little more context</div>
+        <h1>Read between<br>the <em>feelings.</em></h1>
+        <p>Enter a sentence and explore the emotion signals detected by a BiGRU text classification model.</p>
+      </section>
+
+      <section class="layout">
+        <div class="panel compose">
+          <div class="panel-head"><h2>Write something</h2><span class="step">01 / INPUT</span></div>
+          <label for="textInput">Your text</label>
+          <textarea id="textInput" maxlength="2000" placeholder="A thought, a message, a moment…"></textarea>
+          <div class="input-meta"><span>Keep it natural. One or two sentences work well.</span><span id="charCount">0 / 2000</span></div>
+
+          <div class="examples">
+            <div class="examples-title">TRY A SAMPLE</div>
+            <div class="chips">
+              <button class="chip" data-text="I am so happy with how today turned out.">Joy</button>
+              <button class="chip" data-text="I miss the way things used to be.">Sadness</button>
+              <button class="chip" data-text="I love spending time with my family.">Love</button>
+              <button class="chip" data-text="I am frustrated that nobody listened.">Anger</button>
+              <button class="chip" data-text="I am nervous about what comes next.">Fear</button>
+              <button class="chip" data-text="I never expected that to happen!">Surprise</button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="analyze" id="analyzeBtn"><span>Analyze emotion</span><span aria-hidden="true">↗</span></button>
+            <button class="clear" id="clearBtn" type="button">Clear</button>
+          </div>
+          <div class="error" id="errorBox" role="alert"></div>
+        </div>
+
+        <div class="panel results">
+          <div class="panel-head"><h2>Analysis</h2><span class="step">02 / RESULT</span></div>
+          <div class="result-placeholder" id="placeholder">
+            <div class="placeholder-art"><span>“</span></div>
+            <h3>Your result will appear here.</h3>
+            <p>Write something on the left and run an analysis to see the model's prediction.</p>
+          </div>
+          <div class="result-content" id="resultContent" aria-live="polite">
+            <div class="result-kicker">Most likely emotion</div>
+            <div class="emotion-row">
+              <div class="emotion-symbol" id="emotionEmoji">◌</div>
+              <div>
+                <div class="emotion-name" id="emotionName">—</div>
+                <div class="confidence">Model confidence: <strong id="confidence">—</strong></div>
+              </div>
+            </div>
+            <div class="quote" id="submittedText"></div>
+            <hr class="divider">
+            <div class="prob-title"><h3>Probability breakdown</h3><span>All six classes</span></div>
+            <div id="probabilities"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer><span>Emotion classification · BiGRU model · FastAPI</span><span>For learning and demonstration</span></footer>
+  </div>
+
+  <script>
+    const input = document.getElementById("textInput");
+    const count = document.getElementById("charCount");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorBox = document.getElementById("errorBox");
+    const placeholder = document.getElementById("placeholder");
+    const resultContent = document.getElementById("resultContent");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    const emojiMap = {
+      sadness: "😢", joy: "😄", love: "❤️",
+      anger: "😠", fear: "😨", surprise: "😲"
+    };
+
+    input.addEventListener("input", () => {
+      count.textContent = `${input.value.length} / 2000`;
+      errorBox.classList.remove("show");
+    });
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        input.value = chip.dataset.text;
+        input.dispatchEvent(new Event("input"));
+        input.focus();
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+      errorBox.classList.remove("show");
+      resultContent.classList.remove("visible");
+      placeholder.style.display = "flex";
+      input.focus();
+    });
+
+    async function checkHealth() {
+      try {
+        const response = await fetch("/health");
+        if (!response.ok) throw new Error("Service unavailable");
+        const data = await response.json();
+        const online = data.status && data.model_loaded;
+        statusDot.classList.toggle("online", Boolean(online));
+        statusText.textContent = online ? "Model online" : "Service unavailable";
+      } catch {
+        statusDot.classList.remove("online");
+        statusText.textContent = "Cannot reach service";
+      }
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.add("show");
+    }
+
+    function renderProbabilities(probabilities, predicted) {
+      const container = document.getElementById("probabilities");
+      container.innerHTML = "";
+      const sorted = Object.entries(probabilities).sort((a, b) => b[1] - a[1]);
+      sorted.forEach(([label, value]) => {
+        const row = document.createElement("div");
+        row.className = `prob-row${label === predicted ? " top" : ""}`;
+        const name = document.createElement("div");
+        name.className = "prob-label";
+        name.textContent = label;
+        const track = document.createElement("div");
+        track.className = "track";
+        const fill = document.createElement("div");
+        fill.className = "fill";
+        track.appendChild(fill);
+        const percentage = document.createElement("div");
+        percentage.className = "prob-value";
+        percentage.textContent = `${(Number(value) * 100).toFixed(1)}%`;
+        row.append(name, track, percentage);
+        container.appendChild(row);
+        requestAnimationFrame(() => {
+          fill.style.width = `${Math.max(0, Math.min(100, Number(value) * 100))}%`;
+        });
+      });
+    }
+
+    analyzeBtn.addEventListener("click", async () => {
+      const text = input.value.trim();
+      errorBox.classList.remove("show");
+      if (!text) {
+        showError("Enter some text before running the analysis.");
+        input.focus();
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = '<span class="spinner"></span><span>Analyzing…</span>';
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          const detail = typeof data.detail === "string" ? data.detail : "The analysis request failed.";
+          throw new Error(detail);
+        }
+
+        document.getElementById("emotionEmoji").textContent = emojiMap[data.predicted_emotion] || "◌";
+        document.getElementById("emotionName").textContent = data.predicted_emotion || "Unknown";
+        document.getElementById("confidence").textContent = `${(Number(data.confidence) * 100).toFixed(1)}%`;
+        document.getElementById("submittedText").textContent = `“${data.text || text}”`;
+        renderProbabilities(data.all_probabilities || {}, data.predicted_emotion);
+        placeholder.style.display = "none";
+        resultContent.classList.remove("visible");
+        void resultContent.offsetWidth;
+        resultContent.classList.add("visible");
+      } catch (error) {
+        showError(error.message || "Something went wrong. Please try again.");
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = "<span>Analyze emotion</span><span aria-hidden=\"true\">↗</span>";
+      }
+    });
+
+    input.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") analyzeBtn.click();
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>
